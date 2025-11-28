@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Tenant Data Access Controller</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #020202, #0a0f0a, #001900);
+            font-family: "Consolas", monospace;
+            color: #00ff73;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 34px;
+            margin-bottom: 35px;
+            text-shadow: 0 0 12px #00ff73;
+        }
+
+        .card {
+            background: rgba(0, 15, 5, 0.55);
+            backdrop-filter: blur(3px);
+            border: 1px solid #00ff73;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 28px;
+            box-shadow: 0 0 18px rgba(0, 255, 115, 0.2);
+            transition: 0.25s;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 25px rgba(0, 255, 115, 0.35);
+        }
+
+        h2 {
+            margin: 0 0 15px;
+            font-size: 22px;
+            color: #00ff73;
+        }
+
+        button {
+            background: transparent;
+            color: #00ff73;
+            border: 1px solid #00ff73;
+            padding: 10px 18px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: 0.25s;
+        }
+
+        button:hover {
+            background: #00ff73;
+            color: #000;
+            box-shadow: 0 0 10px #00ff73;
+        }
+
+        .danger {
+            border-color: #ff2e2e;
+            color: #ff2e2e;
+        }
+
+        .danger:hover {
+            background: #ff2e2e;
+            color: #fff;
+            box-shadow: 0 0 10px #ff2e2e;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border-radius: 6px;
+            border: 1px solid #00ff73;
+            background: rgba(0,0,0,0.4);
+            color: #00ff73;
+            font-size: 15px;
+        }
+        input:focus, select:focus {
+            box-shadow: 0 0 12px #00ff73;
+            outline: none;
+        }
+
+        #notesBox {
+            padding: 15px;
+            background: rgba(0, 255, 115, 0.08);
+            border-radius: 10px;
+            min-height: 50px;
+        }
+
+        .note {
+            background: rgba(0, 255, 115, 0.12);
+            padding: 10px;
+            margin: 6px 0;
+            border-left: 4px solid #00ff73;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Multi-Tenant Data Access Controller</h1>
+
+    <!-- LOGIN -->
+    <div class="card">
+        <h2>Login</h2>
+        <select id="tenantSelect">
+            <option value="tenantA">Tenant A</option>
+            <option value="tenantB">Tenant B</option>
+        </select>
+        <br><br>
+        <button onclick="login()">Login</button>
+        <p id="loginStatus"></p>
+    </div>
+
+    <!-- ADD NOTE -->
+    <div class="card">
+        <h2>Add Note</h2>
+        <input id="noteInput" placeholder="Type your note here...">
+        <br><br>
+        <button onclick="addNote()">Add</button>
+        <p id="addStatus"></p>
+    </div>
+
+    <!-- LOAD NOTES -->
+    <div class="card">
+        <h2>My Notes</h2>
+        <button onclick="getNotes()">Load Notes</button>
+        <br><br>
+        <div id="notesBox"></div>
+    </div>
+
+    <!-- LOGOUT -->
+    <div class="card">
+        <button class="danger" onclick="logout()">Logout</button>
+        <p id="logoutStatus"></p>
+    </div>
+</div>
+
+<script>
+    async function login() {
+        let tenant = document.getElementById("tenantSelect").value;
+
+        let res = await fetch("/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({tenant})
+        });
+
+        let data = await res.json();
+        document.getElementById("loginStatus").innerText = data.message || data.error;
+    }
+
+    async function addNote() {
+        let note = document.getElementById("noteInput").value;
+
+        let res = await fetch("/addNote", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({note})
+        });
+
+        let data = await res.json();
+        document.getElementById("addStatus").innerText = data.message || data.error;
+    }
+
+    async function getNotes() {
+        let res = await fetch("/myNotes");
+        let data = await res.json();
+
+        let box = document.getElementById("notesBox");
+        if (data.error) return box.innerHTML = `<p>${data.error}</p>`;
+
+        box.innerHTML = data.notes
+            .map(n => `<div class="note">> ${n}</div>`)
+            .join("");
+    }
+
+    async function logout() {
+        let res = await fetch("/logout");
+        let data = await res.json();
+        document.getElementById("logoutStatus").innerText = data.message;
+    }
+</script>
+
+</body>
+</html>
